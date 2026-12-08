@@ -18,6 +18,7 @@
 #include "src/system/core/utils.h"
 #include "src/system/device/system.h"
 #include "src/system/net/http.h"
+#include "src/system/meloetta/homesync.h"
 
 lv_obj_t *weatherpage_screen;
 
@@ -639,8 +640,20 @@ static lv_obj_t *text(lv_obj_t *parent, const lv_font_t *font, bool dim) {
 	return l;
 }
 
+// Home sync (homesync.h): every place older than STALE_SECS, so the page and
+// the offline Radio have fresh weather without the page being opened.
+static void home_hook(void) {
+	time_t now = time(NULL);
+	for (int p = 0; p < place_count; p++) {
+		if (!fetching[p] && now - data[p].fetched >= STALE_SECS) {
+			start_fetch(p);
+		}
+	}
+}
+
 void weatherpage_init(gui_config_t *cfg) {
 	read_places();
+	homesync_register(home_hook);
 	current = (int)config_get_int("weather", "place", 0);
 	if (current < 0 || current >= place_count) {
 		current = 0;

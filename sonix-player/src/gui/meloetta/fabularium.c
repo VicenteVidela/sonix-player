@@ -26,6 +26,7 @@
 #include "src/system/meloetta/fabpack.h"
 #include "src/system/net/http.h"
 #include "src/system/net/wifi.h"
+#include "src/system/meloetta/homesync.h"
 
 lv_obj_t *fabularium_screen;
 static gui_config_t *cfg;
@@ -173,6 +174,8 @@ static void auto_sync(lv_timer_t *timer) {
     if(w.state==WIFI_STATE_CONNECTED && time(NULL)-last_attempt>=300)sync_start(false);
 }
 static void sync_cb(lv_event_t *e){(void)e;sync_start(true);}
+// Home sync (homesync.h): same five-minute gap as the Wi-Fi timer.
+static void home_hook(void){auto_sync(NULL);}
 
 static lv_obj_t *text_label(const char *text,bool heading_text) {
     lv_obj_t*l=lv_label_create(col);lv_label_set_text(l,text);lv_obj_set_width(l,LV_PCT(100));
@@ -356,6 +359,7 @@ static lv_obj_t *corner(const lv_image_dsc_t *icon,int slot,lv_event_cb_t cb) {
 }
 void fabularium_init(gui_config_t *config) {
     cfg=config;snprintf(server,sizeof(server),"%s",config_get("fabularium","server","http://192.168.100.11:8093"));
+    homesync_register(home_hook);
     snprintf(export_date,sizeof(export_date),"%s",config_get("fabularium","export_date",""));
     lv_obj_add_style(fabularium_screen,&theme_style_screen,0);lv_obj_set_scrollable(fabularium_screen,false);
     heading=settingsrow_title(fabularium_screen,cfg,"fabularium");settingsrow_title_corner_slots(heading,cfg,2);

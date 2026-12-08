@@ -17,6 +17,7 @@
 #include "src/gui/fonts/fonts.h"
 #include "src/gui/library/imageview.h"
 #include "src/gui/nowplaying/cover.h"
+#include "src/system/meloetta/homesync.h"
 #include "src/gui/nowplaying/player.h"
 #include "src/gui/shell/confirm.h"
 #include "src/gui/shell/icons.h"
@@ -2206,7 +2207,15 @@ static lv_obj_t *column(lv_obj_t *screen, int top) {
 	return c;
 }
 
+// Home sync (homesync.h): at most once a minute, like opening the list.
+static void home_hook(void) {
+	if (!syncing && time(NULL) - last_sync >= 60) {
+		sync_start(false);
+	}
+}
+
 void notespage_init(gui_config_t *cfg) {
+	homesync_register(home_hook);
 	config = cfg;
 	snprintf(server, sizeof(server), "%s", config_get("notes", "server", DEFAULT_SERVER));
 	int top = settingsrow_content_top(cfg);

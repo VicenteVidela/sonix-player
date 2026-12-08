@@ -42,6 +42,8 @@
 #include "src/gui/meloetta/meditationpage.h"
 #include "src/gui/meloetta/moonpage.h"
 #include "src/gui/meloetta/homepage.h"
+#include "src/gui/meloetta/radiomode.h"
+#include "src/system/meloetta/homesync.h"
 #include "src/gui/meloetta/budspage.h"
 #include "src/gui/meloetta/notespage.h"
 #include "src/gui/meloetta/golfpage.h"
@@ -662,6 +664,7 @@ void gui_init(gui_config_t *cfg) {
 	appspage_screen = lv_obj_create(NULL);
 	gamespage_screen = lv_obj_create(NULL);
 	weatherpage_screen = lv_obj_create(NULL);
+	radiomode_screen = lv_obj_create(NULL);
 	clockspage_screen = lv_obj_create(NULL);
 	meditationpage_screen = lv_obj_create(NULL);
 	petpage_screen = lv_obj_create(NULL);
@@ -723,6 +726,7 @@ void gui_init(gui_config_t *cfg) {
 	gamespage_init(cfg);
 	appspage_init(cfg);
 	weatherpage_init(cfg);
+	radiomode_init(cfg);
 	clockspage_init(cfg);
 	meditationpage_init(cfg);
 	petpage_init(cfg);
@@ -738,6 +742,8 @@ void gui_init(gui_config_t *cfg) {
 	imageview_init(cfg); // likewise, for a picture
 	filespage_init(cfg);
 	streaming_init(cfg);
+	// After every page that registers a hook (notes, weather, fabularium).
+	homesync_init();
 
 	player_init(cfg);
 
@@ -807,7 +813,7 @@ void gui_init(gui_config_t *cfg) {
 		radiopage_screen,  radiolist_screen, radiosearch_screen,
 		dlna_screen,	   sonixlink_screen,	 morepage_screen,	  gearboypage_screen, metronomepage_screen,
 		moonpage_screen, weatherpage_screen, clockspage_screen, homepage_screen, budspage_screen, notespage_screen, notesview_screen, puzzlespage_screen, appspage_screen, gamespage_screen,
-		meditationpage_screen, petpage_screen, fabularium_screen, golfpage_screen,
+		meditationpage_screen, petpage_screen, fabularium_screen, golfpage_screen, radiomode_screen,
 	};
 	for (size_t i = 0; i < sizeof(back_swipe_screens) / sizeof(back_swipe_screens[0]); i++) {
 		switcher_attach_back_gesture(back_swipe_screens[i]);

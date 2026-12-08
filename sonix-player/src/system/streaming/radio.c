@@ -2046,6 +2046,48 @@ static void fetch_favicon(const char *url) {
 	free(body);
 }
 
+// CL4P-TP's stations (Meloetta Radio, 2026-12-08): an artwork address ending
+// in "?follow" is the cover of the song on air, not a logo, so it is fetched
+// again at every new title -- on a thread of its own, since titles arrive on
+// the DAC's. Each fetch gets its own address (&n=...), hence its own file, so
+// the player sees a new picture.
+static unsigned follow_serial;
+
+static void *follow_main(void *arg) {
+	char *url = arg;
+	thread_be_background("radiocover");
+	sleep(1); // CL4P-TP's /cover follows the broadcast; give it the moment
+	pthread_mutex_lock(&now_lock);
+	bool same = strncmp(url, now_station.favicon, strlen(now_station.favicon)) == 0;
+	pthread_mutex_unlock(&now_lock);
+	if (same) {
+		fetch_favicon(url);
+	}
+	free(url);
+	return NULL;
+}
+
+// Under now_lock.
+static void follow_cover_locked(void) {
+	const char *f = now_station.favicon;
+	size_t n = strlen(f);
+	if (n < 7 || strcmp(f + n - 7, "?follow") != 0) {
+		return;
+	}
+	size_t size = n + 24;
+	char *url = malloc(size);
+	if (!url) {
+		return;
+	}
+	snprintf(url, size, "%s&n=%u", f, ++follow_serial);
+	pthread_t t;
+	if (pthread_create(&t, NULL, follow_main, url) != 0) {
+		free(url);
+		return;
+	}
+	pthread_detach(t);
+}
+
 // How much undecoded data must be sitting in the buffer before a frame is
 // handed to the decoder.
 //
@@ -2636,6 +2678,7 @@ static void play_flac(bool ogg, const drmp3_uint8 *prefix, int prefix_len, unsig
 			pthread_mutex_lock(&now_lock);
 			snprintf(now_state.title, sizeof(now_state.title), "%s", announced);
 			now_touch();
+			follow_cover_locked();
 			pthread_mutex_unlock(&now_lock);
 		}
 
@@ -2829,6 +2872,7 @@ static bool play_one_connection(const char *url, unsigned mine, char *redirect, 
 			pthread_mutex_lock(&now_lock);
 			snprintf(now_state.title, sizeof(now_state.title), "%s", announced);
 			now_touch();
+			follow_cover_locked();
 			pthread_mutex_unlock(&now_lock);
 		}
 
@@ -3001,7 +3045,8 @@ static void *click_main(void *arg) {
 }
 
 static void report_click(const char *uuid) {
-	if (!uuid || !uuid[0]) {
+	// CL4P-TP's own stations (Meloetta Radio) are not in the directory.
+	if (!uuid || !uuid[0] || strncmp(uuid, "cl4p-", 5) == 0) {
 		return;
 	}
 
